@@ -1,5 +1,15 @@
 # Changelog
 
+## [7.2.1] - Sat Aug 01 17:17:26 JST 2026
+### Changed
+- **リファクタリング（`refactoring-plans/17_jatsuna-react.md`、R1〜R5）**
+  - node_modules（12,911ファイル、Windows産）をgit管理から除外。`.gitignore`/`.gitattributes`を追加し、Macでビルド不可だった状態を解消。package.jsonのscriptsも`node node_modules/vite/bin/vite.js`直呼びから標準形に戻した
+  - バージョン表記をpackage.jsonから自動注入するよう一元化（フッターが`v7.1.6`のままハードコードされ実体`7.2.0`と乖離していた問題を修正）
+  - lint警告4件をゼロ化。`useAudio.js`の常時出力されるconsole.logを削除
+### Fixed
+- **バグ修正**: 対局中に「メニューに戻る」→即「ゲーム開始」すると、AI手番タイマーの残留により前ゲームの盤面が新ゲームに上書きされることがあった問題を修正（AI手番effectのsetTimeoutにクリーンアップを追加）
+- AI手番でaiMoveがnullのとき入力が永久ブロックされるソフトロックの芽を解消（防御的対応、現実にはほぼ到達しない）
+
 ## [7.2.0] - Sun Feb 22 11:05:00 JST 2026
 ### Added
 - **AI難易度の差別化強化**: 各レベルの実力差を明確化。
