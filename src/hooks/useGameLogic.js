@@ -99,7 +99,7 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
                         } else {
                             currentStats = parsed;
                         }
-                    } catch (e) {
+                    } catch {
                         currentStats = {};
                     }
 

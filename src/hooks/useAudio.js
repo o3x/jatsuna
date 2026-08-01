@@ -7,7 +7,6 @@ export const useAudio = (enabled) => {
         if (!audioContextRef.current) {
             try {
                 audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
-                console.log('🔊 AudioContextを作成しました');
             } catch (e) {
                 console.error("AudioContextはサポートされていません", e);
                 return;
@@ -16,8 +15,6 @@ export const useAudio = (enabled) => {
 
         if (audioContextRef.current.state === 'suspended') {
             audioContextRef.current.resume().then(() => {
-                console.log('▶️ AudioContextを再開しました');
-
                 // iOS用のアンロック処理 (無音再生)
                 const ctx = audioContextRef.current;
                 const buffer = ctx.createBuffer(1, 1, 22050);
@@ -25,7 +22,6 @@ export const useAudio = (enabled) => {
                 source.buffer = buffer;
                 source.connect(ctx.destination);
                 source.start(0);
-                console.log('🔓 iOS音声再生のアンロックを試みました');
             });
         }
     }, []);
@@ -49,7 +45,6 @@ export const useAudio = (enabled) => {
 
     const playOrchestraSound = useCallback((type, captureCount = 0) => {
         if (!enabled) {
-            console.log('🔇 サウンドは無効です');
             return;
         }
 
@@ -58,7 +53,6 @@ export const useAudio = (enabled) => {
 
         const ctx = audioContextRef.current;
         const now = ctx.currentTime;
-        console.log('🎵 サウンド再生:', type);
 
         if (type === 'place') {
             // 石を置く音

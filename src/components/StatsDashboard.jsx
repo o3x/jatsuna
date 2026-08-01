@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useState } from 'react';
 
 const StatsDashboard = ({ isOpen, onClose, stats }) => {
     const [activeTab, setActiveTab] = useState('all');
