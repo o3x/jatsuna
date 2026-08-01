@@ -121,8 +121,8 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
                 }
                 return;
             }
-            setTimeout(() => setCurrentPlayer((currentPlayer + 1) % 3), 500);
-            return;
+            const passTimerId = setTimeout(() => setCurrentPlayer((currentPlayer + 1) % 3), 500);
+            return () => clearTimeout(passTimerId);
         } else {
             setConsecutivePasses(0);
         }
@@ -131,7 +131,7 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
             setAiThinking(true);
             const thinkingTime = difficulty === 'collusion' ? 1500 : 800 + Math.random() * 400;
 
-            setTimeout(() => {
+            const aiTimerId = setTimeout(() => {
                 const aiMove = getAIMove(board, color);
                 if (aiMove) {
                     const newBoard = makeMove(board, aiMove.row, aiMove.col, color, aiMove.captures);
@@ -143,8 +143,12 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
 
                     setAiThinking(false);
                     setCurrentPlayer((currentPlayer + 1) % 3);
+                } else {
+                    setAiThinking(false);
+                    setCurrentPlayer((currentPlayer + 1) % 3);
                 }
             }, thinkingTime);
+            return () => clearTimeout(aiTimerId);
         }
     }, [currentPlayer, gameStarted, gameOver, board, consecutivePasses, difficulty, playerTurnPosition, getAIMove, makeMove, playOrchestraSound, calculateRanking]);
 
