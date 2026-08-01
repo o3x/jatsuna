@@ -142,7 +142,7 @@ function App() {
 
                         <div className="text-center">
                             <p className="text-slate-600 text-[9px]">
-                                © 2025-2026 OHYAMA, Yoshihisa (o3x) & AI Assistants | v7.1.6
+                                © 2025-2026 OHYAMA, Yoshihisa (o3x) & AI Assistants | v{__APP_VERSION__}
                             </p>
                         </div>
                     </div>
