@@ -86,6 +86,23 @@ const SettingsModal = ({
                         <p className="text-[10px] text-gray-500">置く前に、どの石が何に変わるかを表示します。タッチ操作では1回目で予告、2回目で置きます。</p>
                     </div>
 
+                    {/* 仕込みの目安 */}
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="text-gray-300 text-sm font-bold">仕込みの目安</span>
+                            <button
+                                onClick={() => { initAudioContext(); updateSettings('showSetup', !settings.showSetup); }}
+                                className={`px-4 py-1 rounded-full text-xs font-bold transition-all border ${settings.showSetup
+                                    ? 'bg-blue-600 text-white border-blue-400'
+                                    : 'bg-slate-700 text-gray-500 border-slate-600'
+                                    }`}
+                            >
+                                {settings.showSetup ? 'ON' : 'OFF'}
+                            </button>
+                        </div>
+                        <p className="text-[10px] text-gray-500">予告中の手のあと、次に自分の石が増えるマスと数を表示します。水色は、その手で新しくできた場所です（変化の予告がONの時だけ）。</p>
+                    </div>
+
                     {/* バリアフリー設定 */}
                     <div>
                         <div className="flex items-center justify-between mb-2">

@@ -1,6 +1,6 @@
 import { PLAYER_SHAPES, PLAYER_STONE_STYLES } from '../utils/constants';
 
-const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons, onClick, barrierFreeMode, animationSpeed, isOutside, previewColor, onHover, onPress }) => {
+const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons, onClick, barrierFreeMode, animationSpeed, isOutside, previewColor, setup, onHover, onPress }) => {
     const getStoneStyle = (color) => {
         return barrierFreeMode ? PLAYER_STONE_STYLES.barrierFree[color] : PLAYER_STONE_STYLES.normal[color];
     };
@@ -23,9 +23,17 @@ const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons
         ${isLastMove ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-slate-800' : ''}
       `}
         >
-            {isValidMove && !previewColor && (
+            {isValidMove && !previewColor && !setup && (
                 <div className="absolute inset-0 flex items-center justify-center animate-pulse">
                     <div className="w-2/5 max-w-[1.25rem] aspect-square rounded-full bg-yellow-400/50 shadow-[0_0_15px_rgba(250,204,21,0.5)]"></div>
+                </div>
+            )}
+
+            {setup && (
+                <div className={`absolute inset-[12%] rounded-full border-2 border-dashed flex items-center justify-center font-black text-xs pointer-events-none
+                    ${setup.isNew ? 'border-cyan-300 text-cyan-200 bg-cyan-400/20' : 'border-slate-500 text-slate-400'}`}
+                >
+                    +{setup.gain}
                 </div>
             )}
 

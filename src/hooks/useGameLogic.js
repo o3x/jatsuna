@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { PLAYERS, getConfig } from '../utils/constants';
 import { createInitialBoard, getValidMoves, makeMoveSimulation, calculateScores } from '../utils/gameRules';
 import { useAI } from './useAI';
@@ -11,7 +11,11 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
     const [scores, setScores] = useState({ O: 1, C: 1, P: 1 });
     const [gameOver, setGameOver] = useState(false);
     const [consecutivePasses, setConsecutivePasses] = useState(0);
-    const [validMoves, setValidMoves] = useState([]);
+    // 盤面と同じ描画で決める。後から更新すると、描画が遅い時に前の手番の一覧で着手できてしまう
+    const validMoves = useMemo(
+        () => gameStarted ? getValidMoves(board, PLAYERS[currentPlayer], config) : [],
+        [board, currentPlayer, config, gameStarted]
+    );
     const [lastMove, setLastMove] = useState(null);
     const [animatingCells, setAnimatingCells] = useState(new Set());
     const [aiThinking, setAiThinking] = useState(false);
@@ -73,11 +77,9 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
         if (!gameStarted || gameOver) return;
 
         const color = PLAYERS[currentPlayer];
-        const moves = getValidMoves(board, color, config);
-        setValidMoves(moves);
         setScores(calculateScores(board));
 
-        if (moves.length === 0) {
+        if (validMoves.length === 0) {
             const newPasses = consecutivePasses + 1;
             setConsecutivePasses(newPasses);
             if (newPasses >= 3) {
@@ -151,7 +153,7 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
             }, thinkingTime);
             return () => clearTimeout(aiTimerId);
         }
-    }, [currentPlayer, gameStarted, gameOver, board, consecutivePasses, difficulty, playerTurnPosition, getAIMove, makeMove, playOrchestraSound, calculateRanking, config]);
+    }, [currentPlayer, gameStarted, gameOver, board, validMoves, consecutivePasses, difficulty, playerTurnPosition, getAIMove, makeMove, playOrchestraSound, calculateRanking, config]);
 
     const resetGame = useCallback(() => {
         setGameOver(false);
@@ -164,7 +166,6 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
         setBoard(createInitialBoard(config));
         setCurrentPlayer(0);
         setScores({ O: 1, C: 1, P: 1 });
-        setValidMoves([]);
         setTimeout(() => setGameStarted(true), 100);
     }, [setGameStarted, config]);
 

@@ -2,8 +2,9 @@
 import { useRef, useState } from 'react';
 import Cell from './Cell';
 import { COLOR_TRANSFORM } from '../utils/constants';
+import { getGainCells, makeMoveSimulation } from '../utils/gameRules';
 
-const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellClick, isPlayerTurn, barrierFreeMode, animationSpeed, showPreview, playerColor }) => {
+const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellClick, isPlayerTurn, barrierFreeMode, animationSpeed, showPreview, showSetup, playerColor, config }) => {
     const [target, setTarget] = useState(null);
     // 直前に押されたのがマウスかタッチ・ペンか
     const pointerType = useRef('mouse');
@@ -17,6 +18,16 @@ const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellC
         preview.set(`${move.row}-${move.col}`, playerColor);
         for (const [r, c, captured] of move.captures) {
             preview.set(`${r}-${c}`, COLOR_TRANSFORM[playerColor][captured]);
+        }
+    }
+
+    // この手のあと誰も動かなければ、次に自分の石が増えるマス（仕込みの目安）
+    const setup = new Map();
+    if (move && showSetup) {
+        const now = getGainCells(board, playerColor, config);
+        const after = makeMoveSimulation(board, move.row, move.col, playerColor, move.captures, config);
+        for (const [key, gain] of getGainCells(after, playerColor, config)) {
+            setup.set(key, { gain, isNew: gain > (now.get(key) || 0) });
         }
     }
 
@@ -58,6 +69,7 @@ const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellC
                                 barrierFreeMode={barrierFreeMode}
                                 animationSpeed={animationSpeed}
                                 previewColor={preview.get(`${r}-${c}`)}
+                                setup={setup.get(`${r}-${c}`)}
                                 onHover={(type) => { if (type === 'mouse') setTarget({ board, row: r, col: c }); }}
                                 onPress={(type) => { pointerType.current = type; }}
                                 onClick={handleClick}

@@ -1,6 +1,6 @@
 // gameRules.js - Jatsuna Core Logic (Decoupled version)
-// Last Updated: Wed Dec 30 13:46:13 JST 2026
-// Version: 7.3.0
+// Last Updated: Wed Dec 30 22:56:35 JST 2026
+// Version: 7.4.0
 
 
 export const createInitialBoard = (config) => {
@@ -45,7 +45,24 @@ export const getValidMoves = (board, color, config) => {
             }
         }
     }
-    return movesWithCaptures.length > 0 ? movesWithCaptures : movesWithoutCaptures;
+    if (movesWithCaptures.length === 0) return movesWithoutCaptures;
+    if (movesWithCaptures.length > 1) return movesWithCaptures;
+    // 挟める場所が1か所だけなら、自分の石の隣に置くこともできる
+    return movesWithCaptures.concat(movesWithoutCaptures.filter(({ row, col }) =>
+        config.directions.some(([dr, dc]) => board[row + dr]?.[col + dc] === color)
+    ));
+};
+
+// 自分の石が増えるマスと、その数。Map のキーは `行-列`
+export const getGainCells = (board, color, config) => {
+    const gains = new Map();
+    board.forEach((cells, row) => cells.forEach((cell, col) => {
+        if (cell !== null) return;
+        const gain = getAllCaptures(board, row, col, color, config)
+            .filter(([, , captured]) => config.colorTransform[color][captured] === color).length;
+        if (gain > 0) gains.set(`${row}-${col}`, gain);
+    }));
+    return gains;
 };
 
 export const makeMoveSimulation = (board, row, col, color, captures, config) => {

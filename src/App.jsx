@@ -21,6 +21,7 @@ function App() {
     const [boardId, setBoardId] = useState(() => getConfig(localStorage.getItem('jatsuna_board')).id);
 
     const [showPreview, setShowPreview] = useState(() => localStorage.getItem('jatsuna_preview') !== 'false');
+    const [showSetup, setShowSetup] = useState(() => localStorage.getItem('jatsuna_setup') !== 'false');
 
     const [showRoulette, setShowRoulette] = useState(false);
     const [playerTurnPosition, setPlayerTurnPosition] = useState(0);
@@ -40,7 +41,8 @@ function App() {
         localStorage.setItem('jatsuna_anim_speed', animationSpeed);
         localStorage.setItem('jatsuna_board', boardId);
         localStorage.setItem('jatsuna_preview', showPreview);
-    }, [difficulty, soundEnabled, barrierFreeMode, animationSpeed, boardId, showPreview]);
+        localStorage.setItem('jatsuna_setup', showSetup);
+    }, [difficulty, soundEnabled, barrierFreeMode, animationSpeed, boardId, showPreview, showSetup]);
 
     // 戦績データの読み込み・正規化・マイグレーション (v7.1.5)
     useEffect(() => {
@@ -181,6 +183,8 @@ function App() {
                             barrierFreeMode={barrierFreeMode}
                             animationSpeed={animationSpeed}
                             showPreview={showPreview}
+                            showSetup={showSetup}
+                            config={getConfig(boardId)}
                             playerColor={PLAYERS[playerTurnPosition]}
                             isPlayerTurn={currentPlayer === playerTurnPosition && !aiThinking && gameStarted && !gameOver}
                         />
@@ -202,12 +206,13 @@ function App() {
                 <SettingsModal
                     isOpen={isSettingsOpen}
                     onClose={() => setIsSettingsOpen(false)}
-                    settings={{ soundEnabled, barrierFreeMode, animationSpeed, showPreview }}
+                    settings={{ soundEnabled, barrierFreeMode, animationSpeed, showPreview, showSetup }}
                     updateSettings={(key, val) => {
                         if (key === 'soundEnabled') setSoundEnabled(val);
                         if (key === 'barrierFreeMode') setBarrierFreeMode(val);
                         if (key === 'animationSpeed') setAnimationSpeed(val);
                         if (key === 'showPreview') setShowPreview(val);
+                        if (key === 'showSetup') setShowSetup(val);
                     }}
                     onResetStats={resetStats}
                     initAudioContext={initAudioContext}
