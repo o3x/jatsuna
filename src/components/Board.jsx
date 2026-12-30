@@ -1,10 +1,12 @@
 // React import removed associated with unused variable lint warning
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Cell from './Cell';
 import { COLOR_TRANSFORM } from '../utils/constants';
 
 const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellClick, isPlayerTurn, barrierFreeMode, animationSpeed, showPreview, playerColor }) => {
     const [target, setTarget] = useState(null);
+    // 直前に押されたのがマウスかタッチ・ペンか
+    const pointerType = useRef('mouse');
 
     // 盤面が変わったら古い予告は捨てる
     const move = showPreview && isPlayerTurn && target?.board === board
@@ -19,8 +21,8 @@ const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellC
     }
 
     const handleClick = (row, col) => {
-        // ホバーできない端末では、1回目のタップで予告し、2回目で置く
-        const needsSecondTap = showPreview && window.matchMedia('(hover: none)').matches
+        // タッチとペンは、1回目のタップで予告し、2回目で置く
+        const needsSecondTap = showPreview && pointerType.current !== 'mouse'
             && !(move && move.row === row && move.col === col);
         if (needsSecondTap) {
             setTarget({ board, row, col });
@@ -56,7 +58,8 @@ const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellC
                                 barrierFreeMode={barrierFreeMode}
                                 animationSpeed={animationSpeed}
                                 previewColor={preview.get(`${r}-${c}`)}
-                                onHover={() => setTarget({ board, row: r, col: c })}
+                                onHover={(type) => { if (type === 'mouse') setTarget({ board, row: r, col: c }); }}
+                                onPress={(type) => { pointerType.current = type; }}
                                 onClick={handleClick}
                             />
                         );

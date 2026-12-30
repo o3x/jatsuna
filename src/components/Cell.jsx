@@ -1,6 +1,6 @@
 import { PLAYER_SHAPES, PLAYER_STONE_STYLES } from '../utils/constants';
 
-const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons, onClick, barrierFreeMode, animationSpeed, isOutside, previewColor, onHover }) => {
+const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons, onClick, barrierFreeMode, animationSpeed, isOutside, previewColor, onHover, onPress }) => {
     const getStoneStyle = (color) => {
         return barrierFreeMode ? PLAYER_STONE_STYLES.barrierFree[color] : PLAYER_STONE_STYLES.normal[color];
     };
@@ -14,7 +14,8 @@ const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons
     return (
         <div
             onClick={() => onClick(row, col)}
-            onMouseEnter={onHover}
+            onPointerEnter={(e) => onHover(e.pointerType)}
+            onPointerDown={(e) => onPress(e.pointerType)}
             className={`
         aspect-square rounded-lg relative cursor-pointer transition-all duration-200
         ${value === 'X' ? 'fixed-cell shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]' : 'bg-slate-800/80 border-2 border-slate-600/50 backdrop-blur-sm shadow-inner'}
