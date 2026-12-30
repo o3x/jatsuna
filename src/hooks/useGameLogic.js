@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { PLAYERS, JATSUNA_CONFIG } from '../utils/constants';
+import { PLAYERS, getConfig } from '../utils/constants';
 import { createInitialBoard, getValidMoves, makeMoveSimulation, calculateScores } from '../utils/gameRules';
 import { useAI } from './useAI';
 import { useAudio } from './useAudio';
 
-export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameStarted, setGameStarted) => {
-    const [board, setBoard] = useState(() => createInitialBoard(JATSUNA_CONFIG));
+export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameStarted, setGameStarted, boardId) => {
+    const config = getConfig(boardId);
+    const [board, setBoard] = useState(() => createInitialBoard(config));
     const [currentPlayer, setCurrentPlayer] = useState(0);
     const [scores, setScores] = useState({ O: 1, C: 1, P: 1 });
     const [gameOver, setGameOver] = useState(false);
@@ -18,10 +19,10 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
     const [finalRanking, setFinalRanking] = useState(null);
 
     const { initAudioContext, playOrchestraSound } = useAudio(soundEnabled);
-    const { getAIMove } = useAI(difficulty, playerTurnPosition);
+    const { getAIMove } = useAI(difficulty, playerTurnPosition, config);
 
     const makeMove = useCallback((board, row, col, color, captures) => {
-        const newBoard = makeMoveSimulation(board, row, col, color, captures, JATSUNA_CONFIG);
+        const newBoard = makeMoveSimulation(board, row, col, color, captures, config);
         const cellsToAnimate = new Set([`${row}-${col}`]);
         for (const [r, c] of captures) {
             cellsToAnimate.add(`${r}-${c}`);
@@ -29,7 +30,7 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
         setAnimatingCells(cellsToAnimate);
         setTimeout(() => setAnimatingCells(new Set()), 600);
         return newBoard;
-    }, []);
+    }, [config]);
 
     const calculateRanking = useCallback(() => {
         const finalScores = calculateScores(board);
@@ -72,7 +73,7 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
         if (!gameStarted || gameOver) return;
 
         const color = PLAYERS[currentPlayer];
-        const moves = getValidMoves(board, color, JATSUNA_CONFIG);
+        const moves = getValidMoves(board, color, config);
         setValidMoves(moves);
         setScores(calculateScores(board));
 
@@ -150,7 +151,7 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
             }, thinkingTime);
             return () => clearTimeout(aiTimerId);
         }
-    }, [currentPlayer, gameStarted, gameOver, board, consecutivePasses, difficulty, playerTurnPosition, getAIMove, makeMove, playOrchestraSound, calculateRanking]);
+    }, [currentPlayer, gameStarted, gameOver, board, consecutivePasses, difficulty, playerTurnPosition, getAIMove, makeMove, playOrchestraSound, calculateRanking, config]);
 
     const resetGame = useCallback(() => {
         setGameOver(false);
@@ -160,12 +161,12 @@ export const useGameLogic = (difficulty, soundEnabled, playerTurnPosition, gameS
         setTurnCount(0);
         setFinalRanking(null);
         setLastMove(null);
-        setBoard(createInitialBoard(JATSUNA_CONFIG));
+        setBoard(createInitialBoard(config));
         setCurrentPlayer(0);
         setScores({ O: 1, C: 1, P: 1 });
         setValidMoves([]);
         setTimeout(() => setGameStarted(true), 100);
-    }, [setGameStarted]);
+    }, [setGameStarted, config]);
 
     return {
         board,

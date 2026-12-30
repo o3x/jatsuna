@@ -9,6 +9,7 @@ import SettingsModal from './components/SettingsModal';
 import StatsDashboard from './components/StatsDashboard';
 import { useGameLogic } from './hooks/useGameLogic';
 import { useTutorial } from './hooks/useTutorial';
+import { PLAYERS, getConfig } from './utils/constants';
 
 function App() {
     // 設定値の永続化 (localStorage)
@@ -16,6 +17,10 @@ function App() {
     const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('jatsuna_sound') !== 'false');
     const [barrierFreeMode, setBarrierFreeMode] = useState(() => localStorage.getItem('jatsuna_barrier_free') === 'true');
     const [animationSpeed, setAnimationSpeed] = useState(() => localStorage.getItem('jatsuna_anim_speed') || 'normal');
+
+    const [boardId, setBoardId] = useState(() => getConfig(localStorage.getItem('jatsuna_board')).id);
+
+    const [showPreview, setShowPreview] = useState(() => localStorage.getItem('jatsuna_preview') !== 'false');
 
     const [showRoulette, setShowRoulette] = useState(false);
     const [playerTurnPosition, setPlayerTurnPosition] = useState(0);
@@ -33,7 +38,9 @@ function App() {
         localStorage.setItem('jatsuna_sound', soundEnabled);
         localStorage.setItem('jatsuna_barrier_free', barrierFreeMode);
         localStorage.setItem('jatsuna_anim_speed', animationSpeed);
-    }, [difficulty, soundEnabled, barrierFreeMode, animationSpeed]);
+        localStorage.setItem('jatsuna_board', boardId);
+        localStorage.setItem('jatsuna_preview', showPreview);
+    }, [difficulty, soundEnabled, barrierFreeMode, animationSpeed, boardId, showPreview]);
 
     // 戦績データの読み込み・正規化・マイグレーション (v7.1.5)
     useEffect(() => {
@@ -71,7 +78,7 @@ function App() {
     const {
         board, scores, gameOver, currentPlayer, validMoves, lastMove, animatingCells,
         aiThinking, turnCount, finalRanking, handleCellClick, resetGame, initAudioContext, playOrchestraSound
-    } = useGameLogic(difficulty, soundEnabled, playerTurnPosition, gameStarted, setGameStarted);
+    } = useGameLogic(difficulty, soundEnabled, playerTurnPosition, gameStarted, setGameStarted, boardId);
 
     const { isActive: tutorialActive, completeTutorial, skipTutorial, startTutorial } = useTutorial();
 
@@ -133,6 +140,8 @@ function App() {
                         <GameControls
                             difficulty={difficulty}
                             setDifficulty={setDifficulty}
+                            boardId={boardId}
+                            setBoardId={setBoardId}
                             onStartGame={startGame}
                             onOpenSettings={() => setIsSettingsOpen(true)}
                             onOpenStats={() => setIsStatsOpen(true)}
@@ -171,6 +180,8 @@ function App() {
                             showIcons={barrierFreeMode}
                             barrierFreeMode={barrierFreeMode}
                             animationSpeed={animationSpeed}
+                            showPreview={showPreview}
+                            playerColor={PLAYERS[playerTurnPosition]}
                             isPlayerTurn={currentPlayer === playerTurnPosition && !aiThinking && gameStarted && !gameOver}
                         />
 
@@ -191,11 +202,12 @@ function App() {
                 <SettingsModal
                     isOpen={isSettingsOpen}
                     onClose={() => setIsSettingsOpen(false)}
-                    settings={{ soundEnabled, barrierFreeMode, animationSpeed }}
+                    settings={{ soundEnabled, barrierFreeMode, animationSpeed, showPreview }}
                     updateSettings={(key, val) => {
                         if (key === 'soundEnabled') setSoundEnabled(val);
                         if (key === 'barrierFreeMode') setBarrierFreeMode(val);
                         if (key === 'animationSpeed') setAnimationSpeed(val);
+                        if (key === 'showPreview') setShowPreview(val);
                     }}
                     onResetStats={resetStats}
                     initAudioContext={initAudioContext}

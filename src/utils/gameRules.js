@@ -1,16 +1,11 @@
 // gameRules.js - Jatsuna Core Logic (Decoupled version)
-// Last Updated: Tue Feb 17 20:30:00 JST 2026
-// Version: 6.7.0
+// Last Updated: Wed Dec 30 13:46:13 JST 2026
+// Version: 7.3.0
 
 
 export const createInitialBoard = (config) => {
-    const { boardSize = 7 } = config;
-    const board = Array(boardSize).fill(null).map(() => Array(boardSize).fill(null));
-    // ワイドトライアングル配置 + 中央壁
-    board[2][3] = 'O';
-    board[4][5] = 'C';
-    board[5][2] = 'P';
-    board[3][3] = 'X';
+    const board = config.rows.map(row => [...row].map(cell => cell === '#' ? 'X' : null));
+    config.start.forEach(([r, c], i) => { board[r][c] = config.players[i]; });
     return board;
 };
 

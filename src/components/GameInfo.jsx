@@ -1,7 +1,7 @@
 // 蛇突奈 (Jatsuna) - ゲーム情報コンポーネント
 // Last Updated: Wed Feb 18 10:42:00 JST 2026
 // Version: 6.5.1
-import { PLAYERS, PLAYER_NAMES, PLAYER_SHAPES, PLAYER_STONE_STYLES } from '../utils/constants';
+import { PLAYERS, PLAYER_NAMES, PLAYER_CREATURES, PLAYER_SHAPES, PLAYER_STONE_STYLES } from '../utils/constants';
 
 const GameInfo = ({
     difficulty, turnCount, scores, currentPlayer, playerTurnPosition,
@@ -66,6 +66,7 @@ const GameInfo = ({
                                 <div className="flex-1 min-w-0">
                                     <div className="text-white font-bold text-xs flex items-center gap-1">
                                         {PLAYER_NAMES[player]}
+                                        <span className="text-gray-400 font-normal text-[10px]">{PLAYER_CREATURES[player]}</span>
                                         {isPlayer && <span className="text-yellow-400 text-[10px]">YOU</span>}
                                         {isCollusionAI && aiThinking && (
                                             <span className="text-red-400 text-[10px] evil-thinking">悪巧み中{thinkingDots}</span>
@@ -80,6 +81,10 @@ const GameInfo = ({
                     );
                 })}
             </div>
+
+            <p className="mt-2 text-center text-[10px] text-gray-300">
+                仲間にできる順：●蛇 → ★蛙 → ◆蛞蝓 → ●蛇（逆を挟むと、残りの1色に変わる）
+            </p>
         </div>
     );
 };

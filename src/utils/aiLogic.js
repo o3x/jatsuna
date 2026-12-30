@@ -1,7 +1,12 @@
 // aiLogic.js - Jatsuna AI Core (Decoupled version)
-// Last Updated: Tue Feb 18 20:12:00 JST 2026
-// Version: 6.7.0
+// Last Updated: Wed Dec 30 13:46:13 JST 2026
+// Version: 7.3.0
 import { getValidMoves, makeMoveSimulation, calculateScores } from './gameRules.js';
+import { getRolloutMove } from './rolloutAI.js';
+
+// 1手ごとに試し打ちする回数の合計
+const HARD_TRIALS = 200;
+const SUPERHARD_TRIALS = 4000;
 
 // 🔥 Ultimate最凶結託モードの評価関数
 const evaluateBoardCollusion = (board, aiColor, playerColor, config) => {
@@ -20,8 +25,8 @@ const evaluateBoardCollusion = (board, aiColor, playerColor, config) => {
     const boardSize = board.length;
     for (let r = 0; r < boardSize; r++) {
         for (let c = 0; c < boardSize; c++) {
-            const isCorner = (r === 0 || r === boardSize - 1) && (c === 0 || c === boardSize - 1);
-            const isEdge = r === 0 || r === boardSize - 1 || c === 0 || c === boardSize - 1;
+            const isCorner = config.isCorner(r, c);
+            const isEdge = config.isEdge(r, c);
 
             if (board[r][c] === playerColor) {
                 if (isCorner) evaluation -= 100;
@@ -81,7 +86,7 @@ const minimaxCollusion = (board, depth, turnPlayer, aiColor, playerColor, alpha,
 
     } else {
         let minEval = Infinity;
-        for (const move of moves.slice(0, 10)) {
+        for (const move of orderMoves(moves, config).slice(0, 10)) {
             const newBoard = makeMoveSimulation(board, move.row, move.col, turnPlayer, move.captures, config);
             const nextPlayer = players[(players.indexOf(turnPlayer) + 1) % 3];
             const { score } = minimaxCollusion(newBoard, depth - 1, nextPlayer, aiColor, playerColor, alpha, beta, config);
@@ -97,95 +102,10 @@ const minimaxCollusion = (board, depth, turnPlayer, aiColor, playerColor, alpha,
     }
 };
 
-// 通常モードの評価関数
-const evaluateBoard = (board, myColor, config) => {
-    let score = 0;
-    const boardSize = board.length;
-    const scores = calculateScores(board);
-    score += scores[myColor] * 2; // 基本スコア
-
-    // 位置の重み付け（7x7ボード用）
-    const weights = [
-        [120, -20, 20, 5, 20, -20, 120],
-        [-20, -40, -5, -5, -5, -40, -20],
-        [20, -5, 15, 3, 15, -5, 20],
-        [5, -5, 3, 0, 3, -5, 5],
-        [20, -5, 15, 3, 15, -5, 20],
-        [-20, -40, -5, -5, -5, -40, -20],
-        [120, -20, 20, 5, 20, -20, 120],
-    ];
-
-    for (let r = 0; r < boardSize; r++) {
-        for (let c = 0; c < boardSize; c++) {
-            if (board[r][c] === myColor) {
-                score += weights[r][c];
-            } else if (board[r][c] !== null && board[r][c] !== 'X') {
-                score -= weights[r][c] * 0.5; // 相手に良い場所を取られているとマイナス
-            }
-        }
-    }
-
-    // 着手可能数（機動力）
-    const myMoves = getValidMoves(board, myColor, config);
-    score += myMoves.length * 5;
-
-    return score;
-};
-
-// 通常モードの探索（Minimax 深度指定版）
-const getMinimaxMove = (board, depth, color, config) => {
-    const { players } = config;
-
-    // 相手プレイヤーの特定（3プレイヤー制なので簡易的に「次の人」と「その次の人」を考慮）
-    const getNextPlayer = (p) => players[(players.indexOf(p) + 1) % 3];
-
-    const minimax = (currentBoard, d, currentPlayer, alpha, beta) => {
-        if (d === 0) return evaluateBoard(currentBoard, color, config);
-
-        const moves = getValidMoves(currentBoard, currentPlayer, config);
-        if (moves.length === 0) {
-            // パスの場合、次のプレイヤーへ
-            return minimax(currentBoard, d - 1, getNextPlayer(currentPlayer), alpha, beta);
-        }
-
-        if (currentPlayer === color) {
-            let maxEval = -Infinity;
-            for (const move of moves.slice(0, 8)) { // 探索幅制限
-                const newBoard = makeMoveSimulation(currentBoard, move.row, move.col, currentPlayer, move.captures, config);
-                const evaluation = minimax(newBoard, d - 1, getNextPlayer(currentPlayer), alpha, beta);
-                maxEval = Math.max(maxEval, evaluation);
-                alpha = Math.max(alpha, evaluation);
-                if (beta <= alpha) break;
-            }
-            return maxEval;
-        } else {
-            let minEval = Infinity;
-            for (const move of moves.slice(0, 8)) {
-                const newBoard = makeMoveSimulation(currentBoard, move.row, move.col, currentPlayer, move.captures, config);
-                const evaluation = minimax(newBoard, d - 1, getNextPlayer(currentPlayer), alpha, beta);
-                minEval = Math.min(minEval, evaluation);
-                beta = Math.min(beta, evaluation);
-                if (beta <= alpha) break;
-            }
-            return minEval;
-        }
-    };
-
-    const moves = getValidMoves(board, color, config);
-    if (moves.length === 0) return null;
-
-    let bestMove = moves[0];
-    let bestScore = -Infinity;
-
-    for (const move of moves) {
-        const newBoard = makeMoveSimulation(board, move.row, move.col, color, move.captures, config);
-        const score = minimax(newBoard, depth - 1, getNextPlayer(color), -Infinity, Infinity);
-        if (score > bestScore) {
-            bestScore = score;
-            bestMove = move;
-        }
-    }
-    return bestMove;
+// 探索幅を絞る前に有望な手を先頭へ並べる（並べないと盤の上の方の手しか読まない）
+const orderMoves = (moves, config) => {
+    const value = (m) => config.weights[m.row][m.col] + m.captures.length * 5;
+    return [...moves].sort((a, b) => value(b) - value(a));
 };
 
 export const getAIMoveLogic = (currentBoard, color, difficulty, playerTurnPosition, config) => {
@@ -197,8 +117,8 @@ export const getAIMoveLogic = (currentBoard, color, difficulty, playerTurnPositi
     if (difficulty === 'easy') {
         // 獲得数が最小で、かつ角を避ける手を探す
         const sortedMoves = moves.sort((a, b) => {
-            const isACorner = (a.row === 0 || a.row === 6) && (a.col === 0 || a.col === 6);
-            const isBCorner = (b.row === 0 || b.row === 6) && (b.col === 0 || b.col === 6);
+            const isACorner = config.isCorner(a.row, a.col);
+            const isBCorner = config.isCorner(b.row, b.col);
             if (isACorner && !isBCorner) return 1;
             if (!isACorner && isBCorner) return -1;
             return a.captures.length - b.captures.length;
@@ -212,7 +132,7 @@ export const getAIMoveLogic = (currentBoard, color, difficulty, playerTurnPositi
         let bestMove = moves[0], bestScore = -1;
         for (const move of moves) {
             let score = move.captures.length;
-            const isCorner = (move.row === 0 || move.row === 6) && (move.col === 0 || move.col === 6);
+            const isCorner = config.isCorner(move.row, move.col);
             if (isCorner) score += 10;
             score += Math.random() * 0.5;
             if (score > bestScore) {
@@ -223,14 +143,14 @@ export const getAIMoveLogic = (currentBoard, color, difficulty, playerTurnPositi
         return bestMove;
     }
 
-    // Hard: 1手読み Minimax + 位置評価
+    // Hard: 試し打ち（少なめ）
     if (difficulty === 'hard') {
-        return getMinimaxMove(currentBoard, 2, color, config);
+        return getRolloutMove(currentBoard, color, moves, HARD_TRIALS, config);
     }
 
-    // SuperHard: 深度のある Minimax 探索
+    // SuperHard: 試し打ち（多め）
     if (difficulty === 'superhard') {
-        return getMinimaxMove(currentBoard, 3, color, config);
+        return getRolloutMove(currentBoard, color, moves, SUPERHARD_TRIALS, config);
     }
 
     // Collusion: 最凶結託モード（深度4）

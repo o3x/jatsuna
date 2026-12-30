@@ -1,6 +1,6 @@
 import { PLAYER_SHAPES, PLAYER_STONE_STYLES } from '../utils/constants';
 
-const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons, onClick, barrierFreeMode, animationSpeed }) => {
+const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons, onClick, barrierFreeMode, animationSpeed, isOutside, previewColor, onHover }) => {
     const getStoneStyle = (color) => {
         return barrierFreeMode ? PLAYER_STONE_STYLES.barrierFree[color] : PLAYER_STONE_STYLES.normal[color];
     };
@@ -8,9 +8,13 @@ const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons
     const style = value && value !== 'X' ? getStoneStyle(value) : {};
     const transitionDuration = animationSpeed === 'fast' ? 'duration-200' : 'duration-500';
 
+    // 縁の欠けたマスは何も描かず、盤の形そのものを見せる
+    if (isOutside) return <div className="aspect-square" />;
+
     return (
         <div
             onClick={() => onClick(row, col)}
+            onMouseEnter={onHover}
             className={`
         aspect-square rounded-lg relative cursor-pointer transition-all duration-200
         ${value === 'X' ? 'fixed-cell shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]' : 'bg-slate-800/80 border-2 border-slate-600/50 backdrop-blur-sm shadow-inner'}
@@ -18,9 +22,9 @@ const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons
         ${isLastMove ? 'ring-2 ring-yellow-400 ring-offset-2 ring-offset-slate-800' : ''}
       `}
         >
-            {isValidMove && (
+            {isValidMove && !previewColor && (
                 <div className="absolute inset-0 flex items-center justify-center animate-pulse">
-                    <div className="w-5 h-5 rounded-full bg-yellow-400/50 shadow-[0_0_15px_rgba(250,204,21,0.5)]"></div>
+                    <div className="w-2/5 max-w-[1.25rem] aspect-square rounded-full bg-yellow-400/50 shadow-[0_0_15px_rgba(250,204,21,0.5)]"></div>
                 </div>
             )}
 
@@ -28,6 +32,7 @@ const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons
                 <div
                     className={`
             absolute inset-1 transition-all ${transitionDuration}
+            ${previewColor ? 'opacity-30' : ''}
             ${style.shapeClass}
             ${isAnimating ? 'flip-animation' : ''}
           `}
@@ -40,6 +45,19 @@ const Cell = ({ row, col, value, isValidMove, isLastMove, isAnimating, showIcons
                     {showIcons && (
                         <div className="stone-icon text-lg">
                             {PLAYER_SHAPES[value]}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {previewColor && (
+                <div
+                    className={`absolute ${value ? 'inset-[18%]' : 'inset-1 opacity-60'} ${getStoneStyle(previewColor).shapeClass} animate-pulse pointer-events-none`}
+                    style={{ background: getStoneStyle(previewColor).background }}
+                >
+                    {showIcons && (
+                        <div className="stone-icon text-xs">
+                            {PLAYER_SHAPES[previewColor]}
                         </div>
                     )}
                 </div>

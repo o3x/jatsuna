@@ -69,6 +69,23 @@ const SettingsModal = ({
                         <p className="text-[10px] text-gray-500">石がひっくり返る速度を調整します。</p>
                     </div>
 
+                    {/* 変化の予告 */}
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="text-gray-300 text-sm font-bold">変化の予告</span>
+                            <button
+                                onClick={() => { initAudioContext(); updateSettings('showPreview', !settings.showPreview); }}
+                                className={`px-4 py-1 rounded-full text-xs font-bold transition-all border ${settings.showPreview
+                                    ? 'bg-blue-600 text-white border-blue-400'
+                                    : 'bg-slate-700 text-gray-500 border-slate-600'
+                                    }`}
+                            >
+                                {settings.showPreview ? 'ON' : 'OFF'}
+                            </button>
+                        </div>
+                        <p className="text-[10px] text-gray-500">置く前に、どの石が何に変わるかを表示します。タッチ操作では1回目で予告、2回目で置きます。</p>
+                    </div>
+
                     {/* バリアフリー設定 */}
                     <div>
                         <div className="flex items-center justify-between mb-2">

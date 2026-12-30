@@ -1,11 +1,16 @@
-export const BOARD_SIZE = 7;
-
 export const PLAYERS = ['O', 'C', 'P'];
 
 export const PLAYER_NAMES = {
     'O': 'オーブ',
     'C': 'ジェム',
     'P': 'ステラ'
+};
+
+// 名前の下に添える三すくみの生き物
+export const PLAYER_CREATURES = {
+    'O': '蛇',
+    'C': '蛞蝓',
+    'P': '蛙'
 };
 
 export const PLAYER_SHAPES = {
@@ -27,12 +32,98 @@ export const COLOR_TRANSFORM = {
 
 export const DIRECTIONS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 
-export const JATSUNA_CONFIG = {
-    boardSize: BOARD_SIZE,
-    players: PLAYERS,
-    colorTransform: COLOR_TRANSFORM,
-    directions: DIRECTIONS
+// '#' は石を置けないマス。start は O, C, P の順の [行, 列]（0始まり）。
+// 盤の形と初期配置は、自動対局で手番ごとの勝率が揃うように選んでいる。
+export const BOARDS = [
+    {
+        id: 'jagged',
+        name: 'ギザギザ',
+        description: '縁が入り組んだ9×9。狙える場所が多く、形勢が何度も入れ替わる。1人19手。',
+        rows: [
+            '#.#.#.#.#',
+            '.........',
+            '#.#...#.#',
+            '.........',
+            '#...#...#',
+            '.........',
+            '#.#...#.#',
+            '.........',
+            '#.#.#.#.#'
+        ],
+        start: [[7, 0], [4, 6], [4, 3]]
+    },
+    {
+        id: 'classic',
+        name: '七路',
+        description: '中央に聖域がある7×7。1人15手。',
+        rows: [
+            '.......',
+            '.......',
+            '.......',
+            '...#...',
+            '.......',
+            '.......',
+            '.......'
+        ],
+        start: [[3, 0], [4, 1], [1, 0]],
+        // 位置の重み（7×7用の調整値）
+        weights: [
+            [120, -20, 20, 5, 20, -20, 120],
+            [-20, -40, -5, -5, -5, -40, -20],
+            [20, -5, 15, 3, 15, -5, 20],
+            [5, -5, 3, 0, 3, -5, 5],
+            [20, -5, 15, 3, 15, -5, 20],
+            [-20, -40, -5, -5, -5, -40, -20],
+            [120, -20, 20, 5, 20, -20, 120]
+        ]
+    }
+];
+
+// 縦・横・斜めの4軸のうち、片側が壁か盤外で塞がれている軸の数。4なら二度とひっくり返されない。
+const countBlockedAxes = (rows, r, c) => [[0, 1], [1, 0], [1, 1], [1, -1]].filter(([dr, dc]) =>
+    [1, -1].some(sign => {
+        const cell = rows[r + dr * sign]?.[c + dc * sign];
+        return cell === undefined || cell === '#';
+    })
+).length;
+
+const deriveWeights = (rows) => {
+    const blocked = rows.map((row, r) => [...row].map((cell, c) => cell === '#' ? -1 : countBlockedAxes(rows, r, c)));
+    return blocked.map((row, r) => row.map((axes, c) => {
+        if (axes < 0) return 0;
+        if (axes === 4) return 120;
+        const givesSafeCell = DIRECTIONS.some(([dr, dc]) => blocked[r + dr]?.[c + dc] === 4);
+        if (givesSafeCell) return -20;
+        return [0, 5, 15, 30][axes];
+    }));
 };
+
+const createConfig = (board) => {
+    const boardSize = board.rows.length;
+    const last = boardSize - 1;
+    const weights = board.weights || deriveWeights(board.rows);
+    // 7×7は従来どおり「四隅」と「外周」で判定し、他の盤は形から判定する
+    const isCorner = board.weights
+        ? (r, c) => (r === 0 || r === last) && (c === 0 || c === last)
+        : (r, c) => board.rows[r][c] !== '#' && countBlockedAxes(board.rows, r, c) === 4;
+    const isEdge = board.weights
+        ? (r, c) => r === 0 || r === last || c === 0 || c === last
+        : (r, c) => countBlockedAxes(board.rows, r, c) >= 2;
+    return {
+        ...board,
+        boardSize,
+        players: PLAYERS,
+        colorTransform: COLOR_TRANSFORM,
+        directions: DIRECTIONS,
+        weights,
+        isCorner,
+        isEdge
+    };
+};
+
+const CONFIGS = Object.fromEntries(BOARDS.map(board => [board.id, createConfig(board)]));
+
+export const getConfig = (boardId) => CONFIGS[boardId] || CONFIGS[BOARDS[0].id];
 
 // 石のスタイル定義 (通常とバリアフリー)
 export const PLAYER_STONE_STYLES = {

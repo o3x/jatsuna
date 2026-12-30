@@ -1,12 +1,39 @@
 // React import removed associated with unused variable lint warning
+import { useState } from 'react';
 import Cell from './Cell';
-import { BOARD_SIZE } from '../utils/constants';
+import { COLOR_TRANSFORM } from '../utils/constants';
 
-const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellClick, isPlayerTurn, barrierFreeMode, animationSpeed }) => {
+const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellClick, isPlayerTurn, barrierFreeMode, animationSpeed, showPreview, playerColor }) => {
+    const [target, setTarget] = useState(null);
+
+    // 盤面が変わったら古い予告は捨てる
+    const move = showPreview && isPlayerTurn && target?.board === board
+        ? validMoves.find(m => m.row === target.row && m.col === target.col)
+        : undefined;
+    const preview = new Map();
+    if (move) {
+        preview.set(`${move.row}-${move.col}`, playerColor);
+        for (const [r, c, captured] of move.captures) {
+            preview.set(`${r}-${c}`, COLOR_TRANSFORM[playerColor][captured]);
+        }
+    }
+
+    const handleClick = (row, col) => {
+        // ホバーできない端末では、1回目のタップで予告し、2回目で置く
+        const needsSecondTap = showPreview && window.matchMedia('(hover: none)').matches
+            && !(move && move.row === row && move.col === col);
+        if (needsSecondTap) {
+            setTarget({ board, row, col });
+            return;
+        }
+        setTarget(null);
+        onCellClick(row, col);
+    };
+
     return (
         <div className={`bg-slate-700 rounded-lg p-4 shadow-2xl transition-opacity duration-300 ${!isPlayerTurn ? 'opacity-50 pointer-events-none' : ''}`}>
-            <div className="grid gap-1" style={{
-                gridTemplateColumns: `repeat(${BOARD_SIZE}, minmax(0, 1fr))`,
+            <div className="grid gap-1" onMouseLeave={() => setTarget(null)} style={{
+                gridTemplateColumns: `repeat(${board.length}, minmax(0, 1fr))`,
                 aspectRatio: '1/1'
             }}>
                 {board.map((row, r) => (
@@ -21,13 +48,16 @@ const Board = ({ board, validMoves, lastMove, animatingCells, showIcons, onCellC
                                 row={r}
                                 col={c}
                                 value={cell}
+                                isOutside={cell === 'X' && (r === 0 || c === 0 || r === board.length - 1 || c === board.length - 1)}
                                 isValidMove={isValidMove}
                                 isLastMove={isLastMove}
                                 isAnimating={isAnimating}
                                 showIcons={showIcons}
                                 barrierFreeMode={barrierFreeMode}
                                 animationSpeed={animationSpeed}
-                                onClick={onCellClick}
+                                previewColor={preview.get(`${r}-${c}`)}
+                                onHover={() => setTarget({ board, row: r, col: c })}
+                                onClick={handleClick}
                             />
                         );
                     })

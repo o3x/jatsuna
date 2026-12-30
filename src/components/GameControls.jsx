@@ -1,5 +1,7 @@
+import { BOARDS, getConfig } from '../utils/constants';
+
 const GameControls = ({
-    difficulty, setDifficulty,
+    difficulty, setDifficulty, boardId, setBoardId,
     onStartGame, onOpenSettings, onOpenStats, onOpenTutorial,
     initAudioContext
 }) => {
@@ -37,13 +39,34 @@ const GameControls = ({
                             [
                                 { id: 'easy', desc: '🍵 初心者向け：わざと弱い手を選んで接遇します。' },
                                 { id: 'medium', desc: '🍖 初級者向け：その場で一番取れる手を狙う貪欲な思考。' },
-                                { id: 'hard', desc: '🧠 中級者向け：3手先の展開を見据えた戦略的な布石。' },
-                                { id: 'superhard', desc: '🏆 上級者向け：4手先の読みと位置評価で畳みかけます。' },
+                                { id: 'hard', desc: '🧠 中級者向け：終局まで試し打ちして、勝てそうな手を選びます。' },
+                                { id: 'superhard', desc: '🏆 上級者向け：試し打ちを20倍に増やして畳みかけます。' },
                                 { id: 'collusion', desc: '💀 絶望：2体のAIが結託してあなたを狙い撃ちします。' }
                             ].find(d => d.id === difficulty)?.desc
                         }
                     </p>
                 </div>
+            </div>
+
+            <div className="mb-6">
+                <label className="text-gray-400 font-black text-[10px] uppercase tracking-widest flex items-center gap-2 mb-3">
+                    <span className="w-1 h-3 bg-emerald-500 rounded-full"></span> Board
+                </label>
+                <div className="grid grid-cols-2 gap-2 mb-2">
+                    {BOARDS.map(({ id, name }) => (
+                        <button
+                            key={id}
+                            onClick={() => { initAudioContext(); setBoardId(id); }}
+                            className={`py-2 rounded-lg font-black text-xs transition-all border ${boardId === id
+                                ? 'bg-emerald-600 text-white border-white/20 shadow-lg'
+                                : 'bg-slate-800 text-gray-500 border-slate-700 hover:text-gray-400'
+                                }`}
+                        >
+                            {name}
+                        </button>
+                    ))}
+                </div>
+                <p className="text-[10px] text-slate-400 font-bold text-center">{getConfig(boardId).description}</p>
             </div>
 
             <div className="grid grid-cols-3 gap-3 mb-6">
